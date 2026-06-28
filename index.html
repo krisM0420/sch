@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>校园失物招领</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="nav">
+    <a class="brand" href="index.html">
+        <span class="logo">寻</span>
+        <span>校园失物招领</span>
+    </a>
+    <div class="nav-links" id="navLinks">
+        <a href="index.html">⌕ 搜索</a>
+        <a href="publish.html">＋ 发布</a>
+        <a class="btn" href="login.html">♙ 登录</a>
+    </div>
+</div>
+<div id="toast" class="toast" style="display:none">● 注册成功，已自动登录</div>
+<section class="hero">
+    <div class="wrap">
+        <div class="eyebrow">CAMPUS LOST & FOUND</div>
+        <h1>丢了什么， <span>找回什么。</span></h1>
+        <p>发布寻物启事或招领信息，配图、地点、时间一目了然。管理员审核后即时公示，让每一件失物都有归途。</p>
+        <form class="search-bar" id="searchForm" onsubmit="return handleSearch(event)">
+            <div class="search-box">
+                ⌕ <input name="keyword" id="keyword" placeholder="搜索：学生卡 / AirPods / 图书馆 ...">
+            </div>
+            <button class="btn" type="submit">＋ 发布信息</button>
+        </form>
+    </div>
+</section>
+<section class="panel">
+    <div class="wrap">
+        <div class="tools">
+            <div class="tabs" id="typeTabs">
+                <a class="active" data-type="" href="javascript:void(0)">全部</a>
+                <a data-type="lost" href="javascript:void(0)">寻物</a>
+                <a data-type="found" href="javascript:void(0)">招领</a>
+            </div>
+            <form id="categoryForm">
+                <input type="hidden" name="keyword" id="keywordHidden">
+                <input type="hidden" name="type" id="typeHidden">
+                <select class="select" name="category" id="category" onchange="loadItems()">
+                    <option value="">所有分类</option>
+                    <option value="证件卡片">证件卡片</option>
+                    <option value="电子产品">电子产品</option>
+                    <option value="学习用品">学习用品</option>
+                    <option value="生活用品">生活用品</option>
+                    <option value="其他">其他</option>
+                </select>
+            </form>
+        </div>
+        <div id="empty" class="empty" style="display:none">
+            还没有匹配的信息。试试别的关键词，或<a href="publish.html">发布一条新的</a>。
+        </div>
+        <div class="grid" id="itemGrid"></div>
+    </div>
+</section>
+<div class="footer-space"></div>
+
+<script>
+let currentUser = null;
+let currentType = '';
+let currentKeyword = '';
+let currentCategory = '';
+
+// 检查用户状态
+function checkUser() {
+    fetch('api/user', {
+        method: 'GET',
+        credentials: 'include'
+    })
+    .then(response => response.json())
+    .then(data => {
+        currentUser = data.user || null;
+        updateNav();
+        // 检查是否注册成功
+        if(location.search.includes('registered=1')) {
+            document.getElementById('toast').style.display = 'block';
+        }
+    });
+}
+
+// 更新导航栏
+function updateNav() {
+    const navLinks = document.getElementById('navLinks');
+    if(currentUser) {
+        let html = `
+            <a href="index.html">⌕ 搜索</a>
+            <a href="publish.html">＋ 发布</a>
+            <a href="my.html">▣ 我的</a>
+        `;
+        if(currentUser.role === 'admin') {
+            html += `<a href="admin/review.html">审核</a>`;
+        }
+        html += `<a class="btn light" href="logout">↪ 退出</a>`;
+        navLinks.innerHTML = html;
+    } else {
+        navLinks.innerHTML = `
+            <a href="index.html">⌕ 搜索</a>
+            <a href="publish.html">＋ 发布</a>
+            <a class="btn" href="login.html">♙ 登录</a>
+        `;
+    }
+}
+
+// 加载物品列表
+function loadItems() {
+    const params = new URLSearchParams();
+    if(currentKeyword) params.append('keyword', currentKeyword);
+    if(currentType) params.append('type', currentType);
+    if(currentCategory) params.append('category', currentCategory);
+
+    fetch('items?' + params.toString(), {
+        method: 'GET',
+        headers: {
+            'Accept': 'application/json'
+        },
+        credentials: 'include'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if(data.success && data.data) {
+            renderItems(data.data);
+        }
+    });
+}
+
+// 渲染物品列表
+function renderItems(items) {
+    const grid = document.getElementById('itemGrid');
+    const empty = document.getElementById('empty');
+
+    if(!items || items.length === 0) {
+        grid.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+    }
+
+    empty.style.display = 'none';
+    grid.innerHTML = items.map(item => `
+        <div class="card">
+            <img class="item-img" src="${item.imagePath}">
+            <div class="card-body">
+                <div class="badges">
+                    <span class="badge ${item.type === 'lost' ? 'orange' : 'green'}">
+                        ${item.type === 'lost' ? '寻物' : '招领'}
+                    </span>
+                    <span class="badge">${item.category}</span>
+                </div>
+                <h3>${item.title}</h3>
+                <p class="muted">地点：${item.place}<br>时间：${formatTime(item.createTime)}</p>
+                <a class="btn small" href="detail.html?id=${item.id}">查看详情</a>
+            </div>
+        </div>
+    `).join('');
+}
+
+// 格式化时间
+function formatTime(timestamp) {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diff = now - date;
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+
+    if(minutes < 1) return '刚刚';
+    if(minutes < 60) return minutes + '分钟前';
+    if(hours < 24) return hours + '小时前';
+    if(days < 7) return days + '天前';
+    return date.toLocaleDateString();
+}
+
+// 搜索处理
+function handleSearch(e) {
+    e.preventDefault();
+    currentKeyword = document.getElementById('keyword').value.trim();
+    loadItems();
+    return false;
+}
+
+// 类型切换
+function handleTypeChange(type) {
+    currentType = type;
+    document.querySelectorAll('#typeTabs a').forEach(a => {
+        a.classList.toggle('active', a.dataset.type === type);
+    });
+    loadItems();
+}
+
+// 初始化
+document.addEventListener('DOMContentLoaded', function() {
+    // 解析URL参数
+    const params = new URLSearchParams(location.search);
+    currentKeyword = params.get('keyword') || '';
+    currentType = params.get('type') || '';
+    currentCategory = params.get('category') || '';
+
+    // 设置表单值
+    document.getElementById('keyword').value = currentKeyword;
+    document.getElementById('keywordHidden').value = currentKeyword;
+    document.getElementById('typeHidden').value = currentType;
+    document.getElementById('category').value = currentCategory;
+
+    // 设置类型标签状态
+    document.querySelectorAll('#typeTabs a').forEach(a => {
+        a.classList.toggle('active', a.dataset.type === currentType);
+        a.addEventListener('click', () => handleTypeChange(a.dataset.type));
+    });
+
+    // 检查用户状态并加载物品
+    checkUser();
+    loadItems();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>发布信息</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="nav">
+    <a class="brand" href="index.html">
+        <span class="logo">寻</span>
+        <span>校园失物招领</span>
+    </a>
+    <div class="nav-links">
+        <a href="index.html">⌕ 搜索</a>
+        <a href="publish.html">＋ 发布</a>
+        <a href="my.html">▣ 我的</a>
+        <a class="btn light" href="logout">↪ 退出</a>
+    </div>
+</div>
+<div class="wrap">
+    <div class="auth-title">
+        <h1>发布失物 / 招领信息</h1>
+        <p class="muted">支持拍照上传，提交后需管理员审核，审核通过才会展示到首页。</p>
+    </div>
+    <div id="message" class="msg" style="display:none"></div>
+    <form class="form-card" id="publishForm" onsubmit="return handlePublish(event)">
+        <label>信息类型</label>
+        <select name="type" id="type">
+            <option value="lost">寻物启事</option>
+            <option value="found">招领信息</option>
+        </select>
+        <label>标题</label>
+        <input id="title" name="title" type="text" placeholder="如：丢失学生卡 / 捡到 AirPods">
+        <label>分类</label>
+        <select name="category" id="category">
+            <option>证件卡片</option>
+            <option>电子产品</option>
+            <option>学习用品</option>
+            <option>生活用品</option>
+            <option>其他</option>
+        </select>
+        <label>地点</label>
+        <input id="place" name="place" type="text" placeholder="如：图书馆一楼 / 食堂门口">
+        <label>联系方式</label>
+        <input id="contact" name="contact" type="text" placeholder="QQ / 手机 / 班级均可">
+        <label>详细描述</label>
+        <textarea id="description" name="description" rows="5" placeholder="说明物品特征、丢失或拾取时间、认领方式等"></textarea>
+        <label>拍照上传 / 图片上传</label>
+        <input name="photo" type="file" accept="image/*" capture="environment">
+        <button class="btn full" type="submit">提交审核</button>
+    </form>
+</div>
+
+<script>
+function showMessage(text) {
+    const msgDiv = document.getElementById('message');
+    msgDiv.textContent = text;
+    msgDiv.style.display = 'block';
+}
+
+function checkUser() {
+    fetch('api/user', {
+        method: 'GET',
+        credentials: 'include'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if(!data.loggedIn) {
+            alert('请先登录');
+            location.href = 'login.html';
+        }
+    });
+}
+
+function handlePublish(e) {
+    e.preventDefault();
+    if(title.value.trim().length < 2) {
+        alert('标题至少2个字');
+        return false;
+    }
+    if(place.value.trim() === '') {
+        alert('请输入地点');
+        return false;
+    }
+    if(contact.value.trim() === '') {
+        alert('请输入联系方式');
+        return false;
+    }
+    if(description.value.trim().length < 5) {
+        alert('描述至少5个字');
+        return false;
+    }
+
+    const formData = new FormData();
+    formData.append('type', type.value);
+    formData.append('title', title.value.trim());
+    formData.append('category', category.value);
+    formData.append('place', place.value.trim());
+    formData.append('contact', contact.value.trim());
+    formData.append('description', description.value.trim());
+
+    const photoInput = document.querySelector('input[name="photo"]');
+    if(photoInput.files.length > 0) {
+        formData.append('photo', photoInput.files[0]);
+    }
+
+    fetch('publish', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if(data.success) {
+            showMessage(data.data || '发布成功，等待管理员审核后展示');
+            // 清空表单
+            document.getElementById('publishForm').reset();
+        } else {
+            showMessage(data.message || '发布失败');
+        }
+    })
+    .catch(err => {
+        showMessage('网络错误，请稍后重试');
+    });
+
+    return false;
+}
+
+document.addEventListener('DOMContentLoaded', checkUser);
+</script>
+</body>
+</html>

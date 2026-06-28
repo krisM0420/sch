@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>我的发布</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="nav">
+    <a class="brand" href="index.html">
+        <span class="logo">寻</span>
+        <span>校园失物招领</span>
+    </a>
+    <div class="nav-links">
+        <a href="index.html">⌕ 搜索</a>
+        <a href="publish.html">＋ 发布</a>
+        <a href="my.html">▣ 我的</a>
+        <a class="btn light" href="logout">↪ 退出</a>
+    </div>
+</div>
+<div class="wrap" style="padding-top:50px">
+    <h1>我的发布</h1>
+    <p class="muted">可以查看审核状态：pending 等待审核，approved 已通过，rejected 已驳回。</p>
+    <div id="empty" class="empty" style="display:none">
+        你还没有发布信息，去<a href="publish.html">发布一条新的</a>。
+    </div>
+    <div class="grid" id="itemGrid"></div>
+</div>
+
+<script>
+function formatTime(timestamp) {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diff = now - date;
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+
+    if(minutes < 1) return '刚刚';
+    if(minutes < 60) return minutes + '分钟前';
+    if(hours < 24) return hours + '小时前';
+    if(days < 7) return days + '天前';
+    return date.toLocaleDateString();
+}
+
+function checkUser() {
+    fetch('api/user', {
+        method: 'GET',
+        credentials: 'include'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if(!data.loggedIn) {
+            alert('请先登录');
+            location.href = 'login.html';
+        } else {
+            loadMyItems();
+        }
+    });
+}
+
+function loadMyItems() {
+    fetch('my', {
+        method: 'GET',
+        headers: {
+            'Accept': 'application/json'
+        },
+        credentials: 'include'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if(data.success && data.data) {
+            renderItems(data.data);
+        }
+    });
+}
+
+function renderItems(items) {
+    const grid = document.getElementById('itemGrid');
+    const empty = document.getElementById('empty');
+
+    if(!items || items.length === 0) {
+        grid.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+    }
+
+    empty.style.display = 'none';
+    grid.innerHTML = items.map(item => `
+        <div class="card">
+            <img class="item-img" src="${item.imagePath}">
+            <div class="card-body">
+                <div class="badges">
+                    <span class="badge ${item.status === 'approved' ? 'green' : 'gray'}">
+                        ${item.status}
+                    </span>
+                    <span class="badge">${item.category}</span>
+                </div>
+                <h3>${item.title}</h3>
+                <p class="muted">${item.place} ｜ ${formatTime(item.createTime)}</p>
+                ${item.auditRemark ? '<p class="muted">审核备注：' + item.auditRemark + '</p>' : ''}
+            </div>
+        </div>
+    `).join('');
+}
+
+document.addEventListener('DOMContentLoaded', checkUser);
+</script>
+</body>
+</html>

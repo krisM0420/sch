@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>登录 - 校园失物招领</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="nav">
+    <a class="brand" href="index.html">
+        <span class="logo">寻</span>
+        <span>校园失物招领</span>
+    </a>
+    <div class="nav-links">
+        <a href="index.html">⌕ 搜索</a>
+        <a href="publish.html">＋ 发布</a>
+        <a class="btn" href="login.html">♙ 登录</a>
+    </div>
+</div>
+<div class="auth-title">
+    <h1>欢迎使用校园失物招领</h1>
+    <p class="muted">登录后即可发布信息、查看我的发布</p>
+</div>
+<div class="switch">
+    <a class="active" href="login.html">登录</a>
+    <a href="register.html">注册</a>
+</div>
+<div id="message" class="msg err" style="display:none"></div>
+<div id="success-msg" class="msg" style="display:none"></div>
+<form class="form-card" id="loginForm" onsubmit="return handleLogin(event)">
+    <label>邮箱 / 账号</label>
+    <input id="username" name="username" type="text" placeholder="请输入账号，如 student 或 admin">
+    <label>密码</label>
+    <input id="password" name="password" type="password" placeholder="至少 6 位">
+    <button class="btn full" type="submit">登录</button>
+    <p style="text-align:center">
+        <a class="muted" href="index.html">先逛逛</a>
+    </p>
+    <p class="muted">测试账号：student / 123456；管理员：admin / 123456</p>
+</form>
+<script>
+function showMessage(text, isError) {
+    const msgDiv = isError ? document.getElementById('message') : document.getElementById('success-msg');
+    const hideDiv = isError ? document.getElementById('success-msg') : document.getElementById('message');
+    msgDiv.textContent = text;
+    msgDiv.style.display = 'block';
+    hideDiv.style.display = 'none';
+}
+
+function handleLogin(e) {
+    e.preventDefault();
+    if(!username.value.trim()) {
+        showMessage('请输入账号', true);
+        return false;
+    }
+    if(password.value.length < 6) {
+        showMessage('密码至少6位', true);
+        return false;
+    }
+
+    const formData = new FormData();
+    formData.append('username', username.value.trim());
+    formData.append('password', password.value);
+
+    fetch('login', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if(data.success) {
+            showMessage('登录成功', false);
+            setTimeout(() => {
+                window.location.href = 'index.html';
+            }, 1000);
+        } else {
+            showMessage(data.message || '登录失败', true);
+        }
+    })
+    .catch(err => {
+        showMessage('网络错误，请稍后重试', true);
+    });
+
+    return false;
+}
+
+// 检查是否注册成功后跳转
+if(location.search.includes('ok=1')) {
+    showMessage('注册成功，请登录', false);
+}
+</script>
+</body>
+</html>

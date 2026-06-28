@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>详情 - 校园失物招领</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="nav">
+    <a class="brand" href="index.html">
+        <span class="logo">寻</span>
+        <span>校园失物招领</span>
+    </a>
+    <div class="nav-links">
+        <a href="index.html">⌕ 搜索</a>
+        <a href="publish.html">＋ 发布</a>
+        <a class="btn light" href="javascript:history.back()">返回</a>
+    </div>
+</div>
+<div class="wrap" style="padding-top:50px">
+    <div class="detail">
+        <img id="itemImage" src="">
+        <div class="card">
+            <div class="card-body">
+                <div class="badges" id="badges"></div>
+                <h1 id="itemTitle"></h1>
+                <p class="muted" id="itemInfo"></p>
+                <h3>详细描述</h3>
+                <p style="line-height:1.8" id="itemDesc"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function formatTime(timestamp) {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diff = now - date;
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+
+    if(minutes < 1) return '刚刚';
+    if(minutes < 60) return minutes + '分钟前';
+    if(hours < 24) return hours + '小时前';
+    if(days < 7) return days + '天前';
+    return date.toLocaleDateString();
+}
+
+function loadDetail() {
+    const params = new URLSearchParams(location.search);
+    const id = params.get('id');
+    if(!id) {
+        alert('缺少物品ID');
+        location.href = 'index.html';
+        return;
+    }
+
+    fetch('detail?id=' + id, {
+        method: 'GET',
+        headers: {
+            'Accept': 'application/json'
+        },
+        credentials: 'include'
+    })
+    .then(response => {
+        if(!response.ok) {
+            throw new Error('物品不存在或已被删除');
+        }
+        return response.json();
+    })
+    .then(data => {
+        if(data.success && data.data) {
+            const item = data.data;
+            document.title = '详情 - ' + item.title;
+            document.getElementById('itemImage').src = item.imagePath;
+            document.getElementById('badges').innerHTML = `
+                <span class="badge ${item.type === 'lost' ? 'orange' : 'green'}">
+                    ${item.type === 'lost' ? '寻物' : '招领'}
+                </span>
+                <span class="badge">${item.category}</span>
+                <span class="badge gray">${item.status}</span>
+            `;
+            document.getElementById('itemTitle').textContent = item.title;
+            document.getElementById('itemInfo').innerHTML = `
+                地点：${item.place}<br>
+                发布人：${item.publisher}<br>
+                发布时间：${formatTime(item.createTime)}<br>
+                联系方式：${item.contact}
+            `;
+            document.getElementById('itemDesc').textContent = item.description;
+        }
+    })
+    .catch(err => {
+        alert(err.message);
+        location.href = 'index.html';
+    });
+}
+
+document.addEventListener('DOMContentLoaded', loadDetail);
+</script>
+</body>
+</html>

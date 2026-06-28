@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>注册 - 校园失物招领</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="nav">
+    <a class="brand" href="index.html">
+        <span class="logo">寻</span>
+        <span>校园失物招领</span>
+    </a>
+    <div class="nav-links">
+        <a href="index.html">⌕ 搜索</a>
+        <a href="publish.html">＋ 发布</a>
+        <a class="btn" href="login.html">♙ 登录</a>
+    </div>
+</div>
+<div class="auth-title">
+    <h1>欢迎使用校园失物招领</h1>
+    <p class="muted">登录后即可发布信息、查看我的发布</p>
+</div>
+<div class="switch">
+    <a href="login.html">登录</a>
+    <a class="active" href="register.html">注册</a>
+</div>
+<div id="message" class="msg err" style="display:none"></div>
+<div id="success-msg" class="msg" style="display:none"></div>
+<form class="form-card" id="registerForm" onsubmit="return handleRegister(event)">
+    <label>昵称</label>
+    <input id="username" name="username" type="text" placeholder="如：张同学">
+    <label>邮箱 / 联系账号</label>
+    <input id="phone" name="phone" type="text" placeholder="QQ / 手机 / 邮箱均可">
+    <label>密码</label>
+    <input id="password" name="password" type="password" placeholder="至少 6 位">
+    <button class="btn full" type="submit">注册并登录</button>
+    <p style="text-align:center">
+        <a class="muted" href="index.html">先逛逛</a>
+    </p>
+</form>
+<script>
+function showMessage(text, isError) {
+    const msgDiv = isError ? document.getElementById('message') : document.getElementById('success-msg');
+    const hideDiv = isError ? document.getElementById('success-msg') : document.getElementById('message');
+    msgDiv.textContent = text;
+    msgDiv.style.display = 'block';
+    hideDiv.style.display = 'none';
+}
+
+function handleRegister(e) {
+    e.preventDefault();
+    if(!username.value.trim()) {
+        showMessage('请输入昵称', true);
+        return false;
+    }
+    if(!phone.value.trim()) {
+        showMessage('请输入联系方式', true);
+        return false;
+    }
+    if(password.value.length < 6) {
+        showMessage('密码至少6位', true);
+        return false;
+    }
+
+    const formData = new FormData();
+    formData.append('username', username.value.trim());
+    formData.append('phone', phone.value.trim());
+    formData.append('password', password.value);
+
+    fetch('register', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if(data.success) {
+            showMessage('注册成功，正在跳转...', false);
+            setTimeout(() => {
+                window.location.href = 'index.html?registered=1';
+            }, 1000);
+        } else {
+            showMessage(data.message || '注册失败', true);
+        }
+    })
+    .catch(err => {
+        showMessage('网络错误，请稍后重试', true);
+    });
+
+    return false;
+}
+</script>
+</body>
+</html>
